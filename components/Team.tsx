@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import type { AppState } from '@/lib/server';
 import { ACCEPT, api, codeOf, DemoBar, errText, Jobs, Message, Sheet, useLive, useText, useUploads } from './ui';
+import { locales } from '@/lib/text';
 import { Media, Tile } from './Gallery';
 
 type List = { weddings: { slug: string; over: boolean }[]; canCreate: boolean };
@@ -73,7 +74,7 @@ function Dashboard({ slug, onOut }: { slug: string; onOut: () => void }) {
     <header><span className="logo">{t.studio}</span><button className="second small" onClick={async () => { await api('team', { type: 'logout' }); onOut(); }}>{t.signOut}</button></header>
     <main>
       <div className="top"><div className="who">{qr && <img src={qr} alt="QR" width={148} height={148} />}
-        <div><h1>{s.name}</h1><p className="soft">{new Date(`${s.date}T12:00:00`).toLocaleDateString(lang === 'sr' ? 'sr-Latn-RS' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        <div><h1>{s.name}</h1><p className="soft">{new Date(`${s.date}T12:00:00`).toLocaleDateString(locales[lang], { day: 'numeric', month: 'long', year: 'numeric' })}</p>
           <p className="pin">PIN <b>{m.pin}</b></p><p className="soft">{t.code}: <b>{m.coupleCode}</b></p></div></div>
         <button className={`stop ${s.stopped ? 'on' : ''}`} onClick={() => act({ type: 'stop', on: !s.stopped })}>{s.stopped ? t.allow : t.stop}</button></div>
       <div className="links"><Copy text={link} label={t.guestLink} /><Copy text={`${link}?couple=1`} label={t.coupleLink} />{qr && <a className="second small" href={qr} download={`QR ${s.name.replace(/[^\p{L}\p{N} ]/gu, '')}.png`}>{t.qrSave}</a>}</div>

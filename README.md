@@ -1,6 +1,6 @@
 # Wedding gallery demo
 
-One wedding, 10 guests, 5 GB, 14 days. White and gold, in Serbian and English.
+One wedding, 10 guests, 5 GB, 14 days. White and gold, in English (default), Dutch and French.
 
 ## Try it on your computer (no accounts needed)
 

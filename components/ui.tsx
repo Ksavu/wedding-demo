@@ -11,9 +11,9 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     let l: string | null = null;
     try { l = localStorage.getItem('lang'); } catch { /* private window */ }
-    set(l === 'en' || l === 'sr' ? l : /^(sr|hr|bs|sh)/i.test(navigator.language) ? 'sr' : 'en');
+    set(l === 'nl' || l === 'fr' ? l : 'en');
   }, []);
-  useEffect(() => { if (lang) document.documentElement.lang = lang === 'sr' ? 'sr-Latn' : 'en'; }, [lang]);
+  useEffect(() => { if (lang) document.documentElement.lang = lang; }, [lang]);
   if (!lang) return null;
   const setLang = (l: Lang) => { set(l); try { localStorage.setItem('lang', l); } catch { /* fine */ } };
   return <Ctx.Provider value={{ t: texts[lang], lang, setLang }}>{children}</Ctx.Provider>;
@@ -22,7 +22,8 @@ export function Shell({ children }: { children: ReactNode }) {
 export function DemoBar({ days }: { days?: number }) {
   const { t, lang, setLang } = useText();
   return <div className="demobar"><span><b>{t.demo}</b>{days !== undefined && <> · {t.daysLeft(days)}</>}</span>
-    <button onClick={() => setLang(lang === 'en' ? 'sr' : 'en')} lang={lang === 'en' ? 'sr' : 'en'}>{lang === 'en' ? 'Srpski' : 'English'}</button></div>;
+    <span className="langs">{([['en', 'English'], ['nl', 'Nederlands'], ['fr', 'Français']] as const).map(([l, name]) =>
+      <button key={l} lang={l} aria-label={name} aria-pressed={lang === l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</span></div>;
 }
 
 export class ApiError extends Error { constructor(public code: string) { super(code); } }
