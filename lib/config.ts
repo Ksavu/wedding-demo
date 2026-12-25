@@ -16,6 +16,8 @@ export const config = {
   maxPhotoBytes: 60 * MB,
   maxFiles: 500,
   partBytes: 10 * MB,
+  // PRIVACY_MODE=old brings back the first version: guests see studio photos right away.
+  onlyUs: process.env.PRIVACY_MODE !== 'old',
 };
 
 // Local mode keeps everything in the .data folder, so the app runs without any

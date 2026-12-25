@@ -37,6 +37,14 @@ Change the value in **Vercel > Settings > Environment Variables**, then press **
 
 Seven days after the demo ends, the files, guests and history are deleted by the daily clean-up. It needs `CRON_SECRET`.
 
+## Who sees the studio's photos
+
+The couple chooses for photos and for video, or for one file: **Only us**, **Private** (guests look, but can't save) or **Open** (guests save and share). Until they choose, guests see nothing from the studio.
+
+To go back to the first version, set `PRIVACY_MODE=old` in Vercel and press **Redeploy**. Files marked "Only us" then become **Private**, so guests can see them.
+
+If you set up the database before this change, run `supabase/update-1.sql` once.
+
 ## Change the look
 
 Colors and fonts are at the top of `app/style.css`. All text is in `lib/text.ts`. Drawings are in `components/Art.tsx`.

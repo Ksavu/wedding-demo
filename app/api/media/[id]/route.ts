@@ -1,5 +1,6 @@
+import { config } from '@/lib/config';
 import { db, one } from '@/lib/db';
-import { withName } from '@/lib/images';
+import { withCorner, withName } from '@/lib/images';
 import { canSave, canSee, fail, isOpen, log, need, Stop } from '@/lib/server';
 import { copies, files } from '@/lib/storage';
 
@@ -13,7 +14,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const as = q.get('as');
     const { w, viewer: v } = await need(q.get('w'), q.get('team') === '1');
     const f = /^[0-9a-f-]{36}$/.test(id) ? await one('files', { id, wedding_id: w.id }) : undefined;
-    if (!f || !canSee(v, f)) throw new Stop('not_found', 404);
+    if (!f || !canSee(w, v, f)) throw new Stop('not_found', 404);
     const image = (body: Buffer) => new Response(new Uint8Array(body), { headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'private, no-store' } });
     const go = (url: string) => new Response(null, { status: 302, headers: { Location: url, 'Cache-Control': 'private, no-store' } });
     const opened = async () => {
@@ -29,11 +30,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     }
     if (as === 'play' && f.kind === 'video') { await opened(); return go(await files().link(f.key, { seconds: 1800, mime: f.mime })); }
     if (f.kind !== 'photo') throw new Stop('bad_request');
-    if (as === 'thumb') return image(await files().get(copies(f.key).thumb));
+    const mark = v.role === 'guest' && !isOpen(w, f);
+    if (as === 'thumb') {
+      const thumb = await files().get(copies(f.key).thumb);
+      return image(mark && config.onlyUs ? await withCorner(thumb, v.who) : thumb);
+    }
     if (as === 'view') {
       await opened();
       const view = await files().get(copies(f.key).view);
-      return image(v.role === 'guest' && !isOpen(w, f) ? await withName(view, v.who) : view);
+      return image(mark ? await withName(view, v.who, config.onlyUs ? 1000 : 1600) : view);
     }
     throw new Stop('bad_request');
   } catch (e) { return fail(e); }

@@ -1,8 +1,9 @@
+import { config } from '@/lib/config';
 import { db, one, type Privacy } from '@/lib/db';
 import { handle, log, need, stateFor, Stop } from '@/lib/server';
 import { removeAll } from '@/lib/storage';
 
-const privacy = (v: unknown): Privacy => { if (v !== 'private' && v !== 'open') throw new Stop('bad_request'); return v; };
+const privacy = (v: unknown): Privacy => { if (v !== 'private' && v !== 'open' && !(v === 'us' && config.onlyUs)) throw new Stop('bad_request'); return v; };
 const flag = (v: unknown): boolean => { if (typeof v !== 'boolean') throw new Stop('bad_request'); return v; };
 
 export const POST = handle(async (b) => {

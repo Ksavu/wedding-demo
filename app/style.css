@@ -76,7 +76,8 @@ label { display: grid; gap: 6px; font-weight: 600; }
 .bar { height: 8px; border-radius: 4px; background: #EAE4D6; overflow: hidden; margin-top: 6px; } .bar i { display: block; height: 100%; background: #B08F45; } .bar .ok { background: #3F7A4E; }
 
 fieldset { border: 0; min-width: 0; } legend { font-size: 20px; font-weight: 600; padding: 0 0 10px; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.two, .three { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .three { grid-template-columns: repeat(3, 1fr); gap: 8px; } .three .choice { font-size: 17px; padding: 4px; }
+.about { min-height: 25px; margin-top: 8px; font-size: 16px; }
 .choice { min-height: 70px; border-radius: 14px; border: 2px solid #CFC6B2; background: #fff; font-weight: 600; font-size: 18px; } .choice[aria-pressed=true] { border-color: var(--gold); background: var(--gold-pale); } .choice:disabled { opacity: .45; }
 .withnav { padding-bottom: 110px; }
 .nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 560px; background: #fff; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, 1fr); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }

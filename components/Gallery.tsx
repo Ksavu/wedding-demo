@@ -85,7 +85,8 @@ function GuestApp({ s, refresh }: { s: AppState; refresh: () => void }) {
   if (view === 'gallery') return <main className="pad grow"><BackButton onClick={() => setView('home')} label={t.back} /><h1>{t.gallery}</h1>
     <div className="tabs">{(['all', 'studio', 'guests'] as const).map((k) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{t[k]}</button>)}</div>
     {s.stopped && <p className="warn">{t.paused}</p>}
-    {shown.length === 0 && <p className="soft empty">{t.nothing}</p>}
+    {s.soon && tab !== 'guests' && <p className="note">{t.soon}</p>}
+    {shown.length === 0 && !(s.soon && tab !== 'guests') && <p className="soft empty">{t.nothing}</p>}
     <div className="grid">{shown.map((f) => <Tile key={f.id} f={f} slug={s.slug} onClick={() => setCur(f.id)} tag={f.open ? t.okShare : t.private} tone={f.open ? 'good' : 'soft'} />)}</div></main>;
   if (view === 'upload') {
     const ready = up.jobs.filter((j) => j.ready).length;
@@ -101,21 +102,32 @@ function GuestApp({ s, refresh }: { s: AppState; refresh: () => void }) {
     <button className="big light" onClick={() => setView('upload')}><Flowers /><span>{t.add}</span></button></main>;
 }
 
-type P = 'private' | 'open';
+type P = 'us' | 'private' | 'open';
+function Levels({ s, label, value, pick }: { s: AppState; label: string; value: P | null; pick: (p: P) => void }) {
+  const { t } = useText();
+  const about = { us: t.usNote, private: s.levels.length === 3 ? t.privateDesc : '', open: s.levels.length === 3 ? t.openDesc : '' };
+  return <fieldset><legend>{label}</legend><div className={s.levels.length === 3 ? 'three' : 'two'}>
+    {s.levels.map((k) => <button type="button" key={k} disabled={k === 'open' && !s.couple!.socialAllowed} aria-pressed={value === k} className="choice" onClick={() => pick(k)}>{t[k]}</button>)}</div>
+    {s.levels.length === 3 && <p className="soft about" aria-live="polite">{value ? about[value] : ''}</p>}</fieldset>;
+}
 function Choice({ s, set, first }: { s: AppState; set: (s: AppState) => void; first: boolean }) {
   const { t } = useText();
   const c = s.couple!;
-  const [photos, setPhotos] = useState<P>((c.photos as P) ?? 'private');
-  const [videos, setVideos] = useState<P>((c.videos as P) ?? 'private');
-  const [msg, setMsg] = useState('');
-  const save = async () => { try { set(await api<AppState>('act', { slug: s.slug, type: 'privacy', photos, videos })); setMsg(t.saved); } catch (e) { setMsg(errText(t, codeOf(e))); } };
-  const locked = !c.socialAllowed;
-  return <>{locked && <p className="warn">{t.socialOff}</p>}
-    {([[t.photos, photos, setPhotos], [t.video, videos, setVideos]] as const).map(([label, val, put]) => <fieldset key={label}><legend>{label}</legend><div className="two">
-      {(['private', 'open'] as const).map((k) => <button type="button" key={k} disabled={locked && k === 'open'} aria-pressed={locked ? k === 'private' : val === k} className="choice" onClick={() => { put(k); setMsg(''); }}>{t[k]}</button>)}</div></fieldset>)}
-    {!locked && (photos === 'open' || videos === 'open') && <p className="note">{t.openWarn}</p>}
-    <p className="line good" role="status">{msg}</p>
-    {(first || !locked) && <button className={first ? 'main bottom' : 'main'} onClick={save}>{first ? t.saveGo : t.saveChoice}</button>}</>;
+  const old = s.levels.length === 2;
+  const start = (v: string | null): P | null => (!v ? (old ? 'private' : null) : v === 'us' && old ? 'private' : v === 'open' && !c.socialAllowed ? 'private' : (v as P));
+  const [photos, setPhotos] = useState<P | null>(start(c.photos));
+  const [videos, setVideos] = useState<P | null>(start(c.videos));
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean }>({ text: '' });
+  const save = async () => {
+    if (!photos || !videos) return setMsg({ text: t.pickBoth, bad: true });
+    try { set(await api<AppState>('act', { slug: s.slug, type: 'privacy', photos, videos })); setMsg({ text: t.saved }); } catch (e) { setMsg({ text: errText(t, codeOf(e)), bad: true }); }
+  };
+  return <>{!c.socialAllowed && old && <p className="warn">{t.socialOff}</p>}
+    <Levels s={s} label={t.photos} value={photos} pick={(p) => { setPhotos(p); setMsg({ text: '' }); }} />
+    <Levels s={s} label={t.video} value={videos} pick={(p) => { setVideos(p); setMsg({ text: '' }); }} />
+    {(photos === 'open' || videos === 'open') && <p className="note">{t.openWarn}</p>}
+    <p className={`line ${msg.bad ? 'bad' : 'good'}`} role="status">{msg.text}</p>
+    <button className={first ? 'main bottom' : 'main'} onClick={save}>{first ? t.saveGo : t.saveChoice}</button></>;
 }
 
 function Couple({ s, set }: { s: AppState; set: (s: AppState) => void }) {
@@ -125,11 +137,11 @@ function Couple({ s, set }: { s: AppState; set: (s: AppState) => void }) {
   const [step, setStep] = useState<'menu' | 'report' | 'sent'>('menu');
   const [link, setLink] = useState('');
   const [error, setError] = useState('');
-  if (!s.couple!.photos) return <main className="pad stack grow"><div><h1>{t.ask}</h1><p className="soft">{t.askNote}</p></div><Choice s={s} set={set} first /></main>;
+  if (!s.couple!.photos) return <main className="pad stack grow"><div><h1>{s.levels.length === 3 ? t.askWho : t.ask}</h1><p className="soft">{s.levels.length === 3 ? t.askNew : t.askNote}</p></div><Choice s={s} set={set} first /></main>;
   const f = s.files.find((x) => x.id === cur);
   const act = async (body: object) => { try { set(await api<AppState>('act', { slug: s.slug, ...body })); setError(''); return true; } catch (e) { setError(codeOf(e)); return false; } };
   const show = (id: string | null) => { setCur(id); setStep('menu'); setLink(''); setError(''); };
-  const tag = (x: FileView) => (x.hidden ? t.hiddenTag : x.owner === 'guest' ? t.fromGuest : x.open ? t.open : t.private);
+  const tag = (x: FileView) => (x.hidden ? t.hiddenTag : x.owner === 'guest' ? t.fromGuest : t[x.level]);
   return <><main className="pad grow withnav"><h1>{view === 'gallery' ? s.name : t[view]}</h1>
     {s.stopped && view !== 'privacy' && <p className="warn">{t.paused}</p>}
     {view !== 'privacy' && s.files.length === 0 && <p className="soft empty">{t.nothing}</p>}
@@ -140,8 +152,9 @@ function Couple({ s, set }: { s: AppState; set: (s: AppState) => void }) {
   <nav className="nav" aria-label={t.gallery}>{(['gallery', 'download', 'privacy'] as const).map((k) => <button key={k} aria-current={view === k ? 'page' : undefined} onClick={() => { setView(k); scrollTo(0, 0); }}>{t[k]}</button>)}</nav>
   {f && <Sheet onClose={() => show(null)} label={f.name}>
     {step === 'menu' && <><Media f={f} slug={s.slug} /><h2 className="cut">{f.name}</h2>
-      <button className="second" onClick={() => act({ type: 'hide', id: f.id, on: !f.hidden })}>{f.hidden ? t.show : t.hide}</button>
-      {f.owner === 'studio' && s.couple!.socialAllowed && <button className="second" onClick={() => act({ type: 'filePrivacy', id: f.id, value: f.open ? 'private' : 'open' })}>{f.open ? t.makePrivate : t.letShare}</button>}
+      {f.owner === 'studio' && !f.hidden && s.levels.length === 3 ? <Levels s={s} label={t.whoOne} value={f.level} pick={(value) => act({ type: 'filePrivacy', id: f.id, value })} />
+        : <button className="second" onClick={() => act({ type: 'hide', id: f.id, on: !f.hidden })}>{f.hidden ? t.show : t.hide}</button>}
+      {f.owner === 'studio' && s.levels.length === 2 && s.couple!.socialAllowed && <button className="second" onClick={() => act({ type: 'filePrivacy', id: f.id, value: f.open ? 'private' : 'open' })}>{f.open ? t.makePrivate : t.letShare}</button>}
       <button className="second bad" onClick={() => setStep('report')}>{t.report}</button><button className="main" onClick={() => show(null)}>{t.done}</button></>}
     {step === 'report' && <><h2>{t.report}</h2><p className="soft">{t.reportNote}</p><label>{t.link}<input className="field" type="url" placeholder="https://" value={link} onChange={(e) => setLink(e.target.value)} /></label>
       <button className="main" onClick={async () => { if (await act({ type: 'report', id: f.id, link })) setStep('sent'); }}>{t.sendReport}</button><button className="second" onClick={() => setStep('menu')}>{t.cancel}</button></>}

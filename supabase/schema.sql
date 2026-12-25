@@ -11,8 +11,8 @@ create table if not exists weddings (
   stopped boolean not null default false,
   hidden boolean not null default false,
   social_allowed boolean not null default true,
-  photos_privacy text check (photos_privacy in ('private', 'open')),
-  videos_privacy text check (videos_privacy in ('private', 'open')),
+  photos_privacy text check (photos_privacy in ('us', 'private', 'open')),
+  videos_privacy text check (videos_privacy in ('us', 'private', 'open')),
   promo_ok boolean not null default false,
   created_at timestamptz not null default now()
 );
@@ -39,7 +39,7 @@ create table if not exists files (
   key text not null,
   upload_id text,
   status text not null default 'uploading' check (status in ('uploading', 'ready')),
-  privacy text check (privacy in ('private', 'open')),
+  privacy text check (privacy in ('us', 'private', 'open')),
   hidden boolean not null default false,
   created_at timestamptz not null default now()
 );

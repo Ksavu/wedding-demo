@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { localMode } from './config';
 
-export type Privacy = 'private' | 'open';
+export type Privacy = 'us' | 'private' | 'open';
 export type Wedding = {
   id: string; slug: string; name: string; wedding_date: string; pin: string; couple_code: string;
   stopped: boolean; hidden: boolean; social_allowed: boolean;

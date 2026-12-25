@@ -1,6 +1,6 @@
 import { cookies, headers } from 'next/headers';
 import { config, daysLeft, demoOver } from './config';
-import { db, one, type FileRow, type Wedding } from './db';
+import { db, one, type FileRow, type Privacy, type Wedding } from './db';
 import { removeAll } from './storage';
 import { sign, verify } from './sign';
 
@@ -45,15 +45,18 @@ export async function need(slug: unknown, asTeam: boolean) {
   return { w, viewer };
 }
 
-export function isOpen(w: Wedding, f: Pick<FileRow, 'owner' | 'privacy' | 'kind'>) {
-  if (f.owner === 'guest') return true;
-  if (!w.social_allowed) return false;
-  return (f.privacy ?? (f.kind === 'photo' ? w.photos_privacy : w.videos_privacy)) === 'open';
+// Who may use a file: 'us' = the couple and the studio, 'private' = guests may look, 'open' = guests may save.
+export function level(w: Wedding, f: Pick<FileRow, 'owner' | 'privacy' | 'kind'>): Privacy {
+  if (f.owner === 'guest') return 'open';
+  const p = f.privacy ?? (f.kind === 'photo' ? w.photos_privacy : w.videos_privacy) ?? (config.onlyUs ? 'us' : 'private');
+  if (p === 'us') return config.onlyUs ? 'us' : 'private';
+  return p === 'open' && !w.social_allowed ? 'private' : p;
 }
+export const isOpen = (w: Wedding, f: Pick<FileRow, 'owner' | 'privacy' | 'kind'>) => level(w, f) === 'open';
 
-export const canSee = (v: Viewer, f: FileRow) => f.status === 'ready' && (v.role !== 'guest' || !f.hidden);
+export const canSee = (w: Wedding, v: Viewer, f: FileRow) => f.status === 'ready' && (v.role !== 'guest' || (!f.hidden && level(w, f) !== 'us'));
 export function canSave(w: Wedding, v: Viewer, f: FileRow) {
-  if (!canSee(v, f)) return false;
+  if (!canSee(w, v, f)) return false;
   if (v.role === 'team') return true;
   if (w.stopped) return false;
   return v.role === 'couple' || isOpen(w, f);
@@ -91,7 +94,7 @@ export function fail(e: unknown) {
 }
 
 const fileView = (w: Wedding, v: Viewer, f: FileRow) => ({
-  id: f.id, kind: f.kind, name: f.name, size: Number(f.size), owner: f.owner, open: isOpen(w, f), hidden: f.hidden,
+  id: f.id, kind: f.kind, name: f.name, size: Number(f.size), owner: f.owner, open: isOpen(w, f), level: level(w, f), hidden: f.hidden,
   canSave: canSave(w, v, f), mine: !!f.guest_id && f.guest_id === v.guestId,
 });
 export type FileView = ReturnType<typeof fileView>;
@@ -101,7 +104,10 @@ export async function stateFor(w: Wedding, v: Viewer) {
   const base = {
     role: v.role, who: v.who, slug: w.slug, name: w.name, date: String(w.wedding_date).slice(0, 10), stopped: w.stopped, daysLeft: daysLeft(w),
     maxFileBytes: config.maxFileBytes,
-    files: all.filter((f) => canSee(v, f)).map((f) => fileView(w, v, f)),
+    levels: (config.onlyUs ? ['us', 'private', 'open'] : ['private', 'open']) as Privacy[],
+    // Studio files exist, but the couple hasn't chosen yet.
+    soon: config.onlyUs && !w.photos_privacy && all.some((f) => f.owner === 'studio' && f.status === 'ready'),
+    files: all.filter((f) => canSee(w, v, f)).map((f) => fileView(w, v, f)),
     couple: null as null | { photos: string | null; videos: string | null; promo: boolean; socialAllowed: boolean },
     team: null as null | TeamState,
   };

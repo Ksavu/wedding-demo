@@ -68,7 +68,7 @@ function Dashboard({ slug, onOut }: { slug: string; onOut: () => void }) {
   const act = async (body: object) => { try { setData(await api<AppState>('act', { slug, team: true, ...body })); setError(''); } catch (e) { setError(codeOf(e)); } };
   const f = s.files.find((x) => x.id === cur);
   const gb = (n: number) => (n / 1073741824).toFixed(n > 0 && n < 107374182 ? 2 : 1);
-  const word = (p: string | null) => (p === 'open' && m.socialAllowed ? t.open : t.private);
+  const word = (p: string | null) => (p === 'us' && s.levels.length === 3 ? t.us : p === 'open' && m.socialAllowed ? t.open : t.private);
 
   return <div className="team"><DemoBar days={s.daysLeft} />
     <header><span className="logo">{t.studio}</span><button className="second small" onClick={async () => { await api('team', { type: 'logout' }); onOut(); }}>{t.signOut}</button></header>
@@ -88,7 +88,7 @@ function Dashboard({ slug, onOut }: { slug: string; onOut: () => void }) {
           <Jobs jobs={up.jobs} />
           <div className="ticks"><label className="tick"><input type="checkbox" checked={m.socialAllowed} onChange={(e) => act({ type: 'social', on: e.target.checked })} /><span>{t.social}</span></label>
             <label className="tick"><input type="checkbox" checked={m.hidden} onChange={(e) => act({ type: 'hideGallery', on: e.target.checked })} /><span>{t.hideAll}</span></label></div>
-          <p><b>{t.couplePrivacy}:</b> {m.photos ? `${t.photos}: ${word(m.photos)}. ${t.video}: ${word(m.videos)}. ${m.promo ? t.promoYes : t.promoNo}` : t.notYet}</p>
+          <p><b>{t.couplePrivacy}:</b> {m.photos ? `${t.photos}: ${word(m.photos)}. ${t.video}: ${word(m.videos)}. ${m.promo ? t.promoYes : t.promoNo}` : s.levels.length === 3 ? t.notYetUs : t.notYet}</p>
         </section>
         <section><h2>{t.protection}</h2>
           {m.reports.map((r) => { const rf = s.files.find((x) => x.id === r.fileId); return <div className="report" key={r.id}><h3>{t.reported}</h3>
@@ -100,7 +100,7 @@ function Dashboard({ slug, onOut }: { slug: string; onOut: () => void }) {
         </section>
       </div>
       <section><h2>{t.files} ({s.files.length})</h2>{s.files.length === 0 && <p className="soft">{t.nothing}</p>}
-        <div className="grid wide">{s.files.map((x) => <Tile key={x.id} f={x} slug={slug} team onClick={() => { setCur(x.id); setDel(false); }} tag={x.hidden ? t.hiddenTag : x.owner === 'guest' ? t.fromGuest : x.open ? t.open : t.private} tone={x.hidden ? 'bad' : x.owner === 'studio' && x.open ? 'good' : 'soft'} />)}</div></section>
+        <div className="grid wide">{s.files.map((x) => <Tile key={x.id} f={x} slug={slug} team onClick={() => { setCur(x.id); setDel(false); }} tag={x.hidden ? t.hiddenTag : x.owner === 'guest' ? t.fromGuest : t[x.level]} tone={x.hidden ? 'bad' : x.owner === 'studio' && x.open ? 'good' : 'soft'} />)}</div></section>
       <div className="cols foot"><section><h2>{t.limits}</h2><Meter label={t.used} value={m.used} max={m.maxTotal} text={`${gb(m.used)} / ${gb(m.maxTotal)} GB`} /><Meter label={t.guestsUsed} value={m.guests.length} max={m.maxGuests} text={`${m.guests.length} / ${m.maxGuests}`} /></section>
         <section><h2>{t.full}</h2><ul className="locked">{t.fullList.map((x) => <li key={x}><svg width="18" height="20" fill="none" stroke="#7A5C14" strokeWidth="2" aria-hidden><rect x="2" y="9" width="14" height="10" rx="2" /><path d="M5 9V6a4 4 0 0 1 8 0v3" /></svg>{x}</li>)}</ul></section></div>
     </main>
