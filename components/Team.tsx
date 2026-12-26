@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import type { AppState } from '@/lib/server';
-import { ACCEPT, api, codeOf, DemoBar, errText, Jobs, Message, Sheet, useLive, useText, useUploads } from './ui';
+import { ACCEPT, api, codeOf, Copy, DemoBar, errText, Jobs, Message, Sheet, useLive, useText, useUploads } from './ui';
 import { locales } from '@/lib/text';
-import { Media, Tile } from './Gallery';
+import { Media, ReportHelp, Tile } from './Gallery';
 
 type List = { weddings: { slug: string; over: boolean }[]; canCreate: boolean };
 
@@ -37,12 +37,6 @@ function NewWedding({ onMade }: { onMade: () => void }) {
     <h1>{t.newWedding}</h1><label>{t.names}<input className="field" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ana & Luka" /></label>
     <label>{t.date}<input className="field" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
     <p className="bad line" role="alert">{error && errText(t, error)}</p><button className="main">{t.create}</button></form></>;
-}
-
-function Copy({ text, label }: { text: string; label: string }) {
-  const { t } = useText();
-  const [ok, setOk] = useState(false);
-  return <button className="second small" onClick={async () => { try { await navigator.clipboard.writeText(text); setOk(true); setTimeout(() => setOk(false), 2000); } catch { prompt(label, text); } }}>{ok ? t.copied : label}</button>;
 }
 
 function Meter({ label, value, max, text }: { label: string; value: number; max: number; text: string }) {
@@ -88,19 +82,20 @@ function Dashboard({ slug, onOut }: { slug: string; onOut: () => void }) {
           <Jobs jobs={up.jobs} />
           <div className="ticks"><label className="tick"><input type="checkbox" checked={m.socialAllowed} onChange={(e) => act({ type: 'social', on: e.target.checked })} /><span>{t.social}</span></label>
             <label className="tick"><input type="checkbox" checked={m.hidden} onChange={(e) => act({ type: 'hideGallery', on: e.target.checked })} /><span>{t.hideAll}</span></label></div>
-          <p><b>{t.couplePrivacy}:</b> {m.photos ? `${t.photos}: ${word(m.photos)}. ${t.video}: ${word(m.videos)}. ${m.promo ? t.promoYes : t.promoNo}` : s.levels.length === 3 ? t.notYetUs : t.notYet}</p>
+          <p><b>{t.couplePrivacy}:</b> {m.photos ? `${t.photos}: ${word(m.photos)}. ${t.video}: ${word(m.videos)}. ${s.levels.length === 3 ? `${t.guestPhotos}: ${t[(m.guestPhotos ?? 'private') as 'us' | 'private' | 'open']}. ` : ''}${m.promo ? t.promoYes : t.promoNo}` : s.levels.length === 3 ? t.notYetUs : t.notYet}</p>
         </section>
         <section><h2>{t.protection}</h2>
-          {m.reports.map((r) => { const rf = s.files.find((x) => x.id === r.fileId); return <div className="report" key={r.id}><h3>{t.reported}</h3>
+          {m.reports.map((r) => { const rf = s.files.find((x) => x.id === r.fileId); return <div className="report" key={r.id}><h3>{r.kind === 'remove' ? t.reqTitle : t.reported}</h3>
             <div className="reprow">{rf && <Tile f={{ ...rf, hidden: false }} slug={slug} team tag={rf.name} tone="soft cut" onClick={() => setCur(rf.id)} />}<div className="stack"><p>{t.reportHidden}</p>
-              {r.seen.length === 0 ? <p className="soft">{t.nobodyOpened}</p> : <><p>{t.openedBy}</p><ul className="plain">{r.seen.map((x) => <li key={x.id}><b>{x.who}</b> <span className="soft">({x.saved ? t.savedIt : t.openedIt})</span></li>)}</ul><p>{t.clue}</p></>}</div></div>
-            <div className="links"><a className="second small" href={r.link} target="_blank" rel="noopener noreferrer">{t.seePost}</a><button className="second small" onClick={() => act({ type: 'reportDone', id: r.id })}>{t.markDone}</button></div></div>; })}
+              {r.kind === 'remove' ? <p className="wrap"><b>{r.who}</b></p> : r.seen.length === 0 ? <p className="soft">{t.nobodyOpened}</p> : <><p>{t.openedBy}</p><ul className="plain">{r.seen.map((x) => <li key={x.id}><b>{x.who}</b> <span className="soft">({x.saved ? t.savedIt : t.openedIt})</span></li>)}</ul><p>{t.clue}</p></>}</div></div>
+            {r.kind === 'remove' ? <div className="links"><button className="second small" onClick={() => act({ type: 'reportDone', id: r.id })}>{t.keepHidden}</button><button className="second small" onClick={() => act({ type: 'reportDone', id: r.id, show: true })}>{t.showAgain}</button></div>
+              : <>{rf && <ReportHelp f={rf} link={r.link} names={s.name} studio={rf.owner === 'studio'} />}<div className="links"><a className="second small" href={r.link} target="_blank" rel="noopener noreferrer">{t.seePost}</a><button className="second small" onClick={() => act({ type: 'reportDone', id: r.id })}>{t.markDone}</button></div></>}</div>; })}
           {m.guests.length === 0 ? <p className="soft">{t.nobody}</p> : <ul className="list">{m.guests.map((g) => <li key={g.id}><div className="cut"><b>{g.email}</b><br /><span className={g.frozen ? 'bad' : 'soft'}>{g.frozen ? t.frozen : t.guestInfo(g.saved, g.added)}</span></div>
             <button className="second small" aria-label={`${g.frozen ? t.unfreeze : t.freeze} ${g.email}`} onClick={() => (g.frozen ? act({ type: 'freeze', id: g.id, on: false }) : setAsk({ id: g.id, who: g.email }))}>{g.frozen ? t.unfreeze : t.freeze}</button></li>)}</ul>}
         </section>
       </div>
       <section><h2>{t.files} ({s.files.length})</h2>{s.files.length === 0 && <p className="soft">{t.nothing}</p>}
-        <div className="grid wide">{s.files.map((x) => <Tile key={x.id} f={x} slug={slug} team onClick={() => { setCur(x.id); setDel(false); }} tag={x.hidden ? t.hiddenTag : x.owner === 'guest' ? t.fromGuest : t[x.level]} tone={x.hidden ? 'bad' : x.owner === 'studio' && x.open ? 'good' : 'soft'} />)}</div></section>
+        <div className="grid wide">{s.files.map((x) => <Tile key={x.id} f={x} slug={slug} team onClick={() => { setCur(x.id); setDel(false); }} tag={x.hidden ? t.hiddenTag : x.owner === 'guest' ? (s.levels.length === 3 ? `${t.fromGuest} · ${t[x.level]}` : t.fromGuest) : t[x.level]} tone={x.hidden ? 'bad' : x.owner === 'studio' && x.open ? 'good' : 'soft'} />)}</div></section>
       <div className="cols foot"><section><h2>{t.limits}</h2><Meter label={t.used} value={m.used} max={m.maxTotal} text={`${gb(m.used)} / ${gb(m.maxTotal)} GB`} /><Meter label={t.guestsUsed} value={m.guests.length} max={m.maxGuests} text={`${m.guests.length} / ${m.maxGuests}`} /></section>
         <section><h2>{t.full}</h2><ul className="locked">{t.fullList.map((x) => <li key={x}><svg width="18" height="20" fill="none" stroke="#7A5C14" strokeWidth="2" aria-hidden><rect x="2" y="9" width="14" height="10" rx="2" /><path d="M5 9V6a4 4 0 0 1 8 0v3" /></svg>{x}</li>)}</ul></section></div>
     </main>

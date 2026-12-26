@@ -41,9 +41,11 @@ Seven days after the demo ends, the files, guests and history are deleted by the
 
 The couple chooses for photos and for video, or for one file: **Only us**, **Private** (guests look, but can't save) or **Open** (guests save and share). Until they choose, guests see nothing from the studio.
 
+Guest photos have the same three choices and start as **Private**. Guests can always save their own uploads, and can ask to be removed from any photo, which hides it at once. After a report, the app writes the text for TikTok or Instagram.
+
 To go back to the first version, set `PRIVACY_MODE=old` in Vercel and press **Redeploy**. Files marked "Only us" then become **Private**, so guests can see them.
 
-If you set up the database before this change, run `supabase/update-1.sql` once.
+If you set up the database before this change, run `supabase/update-1.sql` and then `supabase/update-2.sql` once.
 
 ## Change the look
 

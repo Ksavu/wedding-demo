@@ -1,7 +1,7 @@
 import { config } from '@/lib/config';
 import { db, one } from '@/lib/db';
 import { withCorner, withName } from '@/lib/images';
-import { canSave, canSee, fail, isOpen, log, need, Stop } from '@/lib/server';
+import { canSave, canSee, fail, isOpen, isOwn, log, need, Stop } from '@/lib/server';
 import { copies, files } from '@/lib/storage';
 
 export const maxDuration = 60;
@@ -30,7 +30,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     }
     if (as === 'play' && f.kind === 'video') { await opened(); return go(await files().link(f.key, { seconds: 1800, mime: f.mime })); }
     if (f.kind !== 'photo') throw new Stop('bad_request');
-    const mark = v.role === 'guest' && !isOpen(w, f);
+    const mark = v.role === 'guest' && !isOpen(w, f) && !isOwn(v, f);
     if (as === 'thumb') {
       const thumb = await files().get(copies(f.key).thumb);
       return image(mark && config.onlyUs ? await withCorner(thumb, v.who) : thumb);

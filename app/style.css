@@ -83,7 +83,7 @@ fieldset { border: 0; min-width: 0; } legend { font-size: 20px; font-weight: 600
 .nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 560px; background: #fff; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, 1fr); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
 .nav button { min-height: 54px; border: 0; border-radius: 12px; background: none; color: var(--soft); font-weight: 600; } .nav [aria-current] { background: var(--gold-pale); color: #5C450F; }
 .list li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--line); }
-dialog { border: 0; padding: 0; background: #fff; width: 100%; max-width: 520px; max-height: 94dvh; border-radius: 22px; color: inherit; } dialog::backdrop { background: rgba(27,26,24,.6); }
+dialog { border: 0; padding: 0; background: #fff; width: 100%; max-width: 520px; max-height: 94dvh; border-radius: 22px; color: var(--ink); } dialog::backdrop { background: rgba(27,26,24,.6); }
 .sheet { padding: 20px; display: grid; gap: 12px; } .sheet > * { min-width: 0; } .sheet .media img, .sheet .media video { max-height: 38dvh; }
 @media (max-width: 560px) { dialog { margin: auto auto 0; max-width: none; border-radius: 22px 22px 0 0; } }
 
@@ -102,3 +102,6 @@ dialog { border: 0; padding: 0; background: #fff; width: 100%; max-width: 520px;
 .report { background: var(--red-pale); border-radius: 18px; padding: 20px; display: grid; gap: 14px; } .report .soft { color: #5A463F; } .reprow { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 16px; } .report .stack { gap: 8px; } .plain li { overflow-wrap: anywhere; }
 .locked li { display: flex; gap: 12px; padding: 6px 0; } .locked svg { flex-shrink: 0; margin-top: 3px; }
 @media (max-width: 560px) { .stop { width: 100%; } .team header, .team > main { padding-left: 20px; padding-right: 20px; } }
+.help { border: 1px solid #CFC6B2; border-radius: 14px; background: #fff; padding: 0 16px; } .help summary { min-height: 52px; display: flex; align-items: center; font-weight: 600; cursor: pointer; } .help summary::after { content: '+'; margin-left: auto; font-size: 24px; } .help[open] summary::after { content: '–'; } .help > div { padding-bottom: 16px; font-size: 16px; }
+.help pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; background: #F5F2EA; border-radius: 10px; padding: 14px; max-height: 260px; overflow-y: auto; }
+.phone .report { margin-top: 16px; } .phone .report .tile > span:empty { display: none; }

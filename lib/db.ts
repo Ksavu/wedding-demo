@@ -8,7 +8,7 @@ export type Privacy = 'us' | 'private' | 'open';
 export type Wedding = {
   id: string; slug: string; name: string; wedding_date: string; pin: string; couple_code: string;
   stopped: boolean; hidden: boolean; social_allowed: boolean;
-  photos_privacy: Privacy | null; videos_privacy: Privacy | null; promo_ok: boolean; created_at: string;
+  photos_privacy: Privacy | null; videos_privacy: Privacy | null; guests_privacy: Privacy | null; promo_ok: boolean; created_at: string;
 };
 export type Guest = { id: string; wedding_id: string; email: string; frozen: boolean; rules_accepted_at: string; created_at: string };
 export type FileRow = {
@@ -17,7 +17,7 @@ export type FileRow = {
   privacy: Privacy | null; hidden: boolean; created_at: string;
 };
 export type EventRow = { id: string; wedding_id: string; file_id: string | null; guest_id: string | null; who: string; what: string; created_at: string };
-export type Report = { id: string; wedding_id: string; file_id: string; link: string; done: boolean; created_at: string };
+export type Report = { id: string; wedding_id: string; file_id: string; kind: 'post' | 'remove'; who: string | null; link: string; done: boolean; created_at: string };
 export type Attempt = { id: string; key: string; created_at: string };
 
 type Tables = { weddings: Wedding; guests: Guest; files: FileRow; events: EventRow; reports: Report; attempts: Attempt };
@@ -60,11 +60,11 @@ class SupabaseStore implements Store {
 }
 
 const DEFAULTS: { [K in Name]: Partial<Tables[K]> } = {
-  weddings: { stopped: false, hidden: false, social_allowed: true, photos_privacy: null, videos_privacy: null, promo_ok: false },
+  weddings: { stopped: false, hidden: false, social_allowed: true, photos_privacy: null, videos_privacy: null, guests_privacy: null, promo_ok: false },
   guests: { frozen: false },
   files: { guest_id: null, upload_id: null, status: 'uploading', privacy: null, hidden: false },
   events: { file_id: null, guest_id: null },
-  reports: { done: false },
+  reports: { done: false, kind: 'post', who: null },
   attempts: {},
 };
 

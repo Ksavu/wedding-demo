@@ -47,19 +47,21 @@ export async function need(slug: unknown, asTeam: boolean) {
 
 // Who may use a file: 'us' = the couple and the studio, 'private' = guests may look, 'open' = guests may save.
 export function level(w: Wedding, f: Pick<FileRow, 'owner' | 'privacy' | 'kind'>): Privacy {
-  if (f.owner === 'guest') return 'open';
+  // Guest uploads: guests may look, until the couple decides otherwise.
+  if (f.owner === 'guest') return config.onlyUs ? (f.privacy ?? w.guests_privacy ?? 'private') : 'open';
   const p = f.privacy ?? (f.kind === 'photo' ? w.photos_privacy : w.videos_privacy) ?? (config.onlyUs ? 'us' : 'private');
   if (p === 'us') return config.onlyUs ? 'us' : 'private';
   return p === 'open' && !w.social_allowed ? 'private' : p;
 }
 export const isOpen = (w: Wedding, f: Pick<FileRow, 'owner' | 'privacy' | 'kind'>) => level(w, f) === 'open';
 
-export const canSee = (w: Wedding, v: Viewer, f: FileRow) => f.status === 'ready' && (v.role !== 'guest' || (!f.hidden && level(w, f) !== 'us'));
+export const isOwn = (v: Viewer, f: Pick<FileRow, 'guest_id'>) => !!f.guest_id && f.guest_id === v.guestId;
+export const canSee = (w: Wedding, v: Viewer, f: FileRow) => f.status === 'ready' && (v.role !== 'guest' || (!f.hidden && (level(w, f) !== 'us' || isOwn(v, f))));
 export function canSave(w: Wedding, v: Viewer, f: FileRow) {
   if (!canSee(w, v, f)) return false;
   if (v.role === 'team') return true;
   if (w.stopped) return false;
-  return v.role === 'couple' || isOpen(w, f);
+  return v.role === 'couple' || isOpen(w, f) || isOwn(v, f);
 }
 
 const WINDOW = 15 * 60000;
@@ -95,7 +97,7 @@ export function fail(e: unknown) {
 
 const fileView = (w: Wedding, v: Viewer, f: FileRow) => ({
   id: f.id, kind: f.kind, name: f.name, size: Number(f.size), owner: f.owner, open: isOpen(w, f), level: level(w, f), hidden: f.hidden,
-  canSave: canSave(w, v, f), mine: !!f.guest_id && f.guest_id === v.guestId,
+  canSave: canSave(w, v, f), mine: isOwn(v, f), added: f.created_at,
 });
 export type FileView = ReturnType<typeof fileView>;
 
@@ -108,10 +110,11 @@ export async function stateFor(w: Wedding, v: Viewer) {
     // Studio files exist, but the couple hasn't chosen yet.
     soon: config.onlyUs && !w.photos_privacy && all.some((f) => f.owner === 'studio' && f.status === 'ready'),
     files: all.filter((f) => canSee(w, v, f)).map((f) => fileView(w, v, f)),
-    couple: null as null | { photos: string | null; videos: string | null; promo: boolean; socialAllowed: boolean },
+    couple: null as null | { photos: string | null; videos: string | null; guests: string | null; promo: boolean; socialAllowed: boolean; requests: { id: string; fileId: string; who: string }[] },
     team: null as null | TeamState,
   };
-  if (v.role === 'couple') base.couple = { photos: w.photos_privacy, videos: w.videos_privacy, promo: w.promo_ok, socialAllowed: w.social_allowed };
+  if (v.role === 'couple') base.couple = { photos: w.photos_privacy, videos: w.videos_privacy, guests: w.guests_privacy,
+    requests: (await db().list('reports', { wedding_id: w.id })).filter((r) => r.kind === 'remove' && !r.done).map((r) => ({ id: r.id, fileId: r.file_id, who: r.who ?? '' })), promo: w.promo_ok, socialAllowed: w.social_allowed };
   if (v.role === 'team') {
     const [guests, events, reports] = await Promise.all([
       db().list('guests', { wedding_id: w.id }), db().list('events', { wedding_id: w.id }, true), db().list('reports', { wedding_id: w.id }, true)]);
@@ -125,19 +128,19 @@ export async function stateFor(w: Wedding, v: Viewer) {
       return [...m].map(([id, x]) => ({ id, ...x }));
     };
     base.team = {
-      pin: w.pin, coupleCode: w.couple_code, hidden: w.hidden, socialAllowed: w.social_allowed, photos: w.photos_privacy, videos: w.videos_privacy, promo: w.promo_ok,
+      pin: w.pin, coupleCode: w.couple_code, hidden: w.hidden, socialAllowed: w.social_allowed, photos: w.photos_privacy, videos: w.videos_privacy, guestPhotos: w.guests_privacy, promo: w.promo_ok,
       used: all.reduce((n, f) => n + Number(f.size), 0), maxTotal: config.maxTotalBytes, maxGuests: config.maxGuests,
       guests: guests.map((g) => ({ id: g.id, email: g.email, frozen: g.frozen, saved: count(g.id, 'saved'), added: all.filter((f) => f.guest_id === g.id && f.status === 'ready').length })),
-      reports: reports.filter((r) => !r.done).map((r) => ({ id: r.id, link: r.link, fileId: r.file_id, seen: seen(r.file_id) })),
+      reports: reports.filter((r) => !r.done).map((r) => ({ id: r.id, kind: r.kind, who: r.who ?? '', link: r.link, fileId: r.file_id, seen: seen(r.file_id) })),
     };
   }
   return base;
 }
 export type TeamState = {
-  pin: string; coupleCode: string; hidden: boolean; socialAllowed: boolean; photos: string | null; videos: string | null; promo: boolean;
+  pin: string; coupleCode: string; hidden: boolean; socialAllowed: boolean; photos: string | null; videos: string | null; guestPhotos: string | null; promo: boolean;
   used: number; maxTotal: number; maxGuests: number;
   guests: { id: string; email: string; frozen: boolean; saved: number; added: number }[];
-  reports: { id: string; link: string; fileId: string; seen: { id: string; who: string; saved: boolean }[] }[];
+  reports: { id: string; kind: 'post' | 'remove'; who: string; link: string; fileId: string; seen: { id: string; who: string; saved: boolean }[] }[];
 };
 export type AppState = Awaited<ReturnType<typeof stateFor>>;
 

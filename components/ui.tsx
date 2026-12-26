@@ -157,3 +157,10 @@ export function useLive<T>(load: () => Promise<T>, seconds: number) {
 }
 
 export const src = (slug: string, id: string, as: string, team = false) => `/api/media/${id}?w=${slug}&as=${as}${team ? '&team=1' : ''}`;
+
+export function Copy({ text, label }: { text: string; label: string }) {
+  const { t } = useText();
+  const [ok, setOk] = useState(false);
+  return <button className="second small" onClick={async () => { try { await navigator.clipboard.writeText(text); setOk(true); setTimeout(() => setOk(false), 2000); } catch { prompt(label, text); } }}>{ok ? t.copied : label}</button>;
+}
+

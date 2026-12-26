@@ -13,6 +13,7 @@ create table if not exists weddings (
   social_allowed boolean not null default true,
   photos_privacy text check (photos_privacy in ('us', 'private', 'open')),
   videos_privacy text check (videos_privacy in ('us', 'private', 'open')),
+  guests_privacy text check (guests_privacy in ('us', 'private', 'open')),
   promo_ok boolean not null default false,
   created_at timestamptz not null default now()
 );
@@ -61,6 +62,8 @@ create table if not exists reports (
   id uuid primary key default gen_random_uuid(),
   wedding_id uuid not null references weddings(id) on delete cascade,
   file_id uuid not null references files(id) on delete cascade,
+  kind text not null default 'post' check (kind in ('post', 'remove')),
+  who text,
   link text not null,
   done boolean not null default false,
   created_at timestamptz not null default now()
