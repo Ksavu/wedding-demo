@@ -1,5 +1,6 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { brand } from '@/lib/brand';
 import { texts, type Lang, type Text } from '@/lib/text';
 
 const Ctx = createContext<{ t: Text; lang: Lang; setLang: (l: Lang) => void }>({ t: texts.en, lang: 'en', setLang: () => {} });
@@ -11,7 +12,7 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     let l: string | null = null;
     try { l = localStorage.getItem('lang'); } catch { /* private window */ }
-    set(l === 'nl' || l === 'fr' ? l : 'en');
+    set(l === 'nl' || l === 'fr' || l === 'de' ? l : 'en');
   }, []);
   useEffect(() => { if (lang) document.documentElement.lang = lang; }, [lang]);
   if (!lang) return null;
@@ -22,7 +23,7 @@ export function Shell({ children }: { children: ReactNode }) {
 export function DemoBar({ days }: { days?: number }) {
   const { t, lang, setLang } = useText();
   return <div className="demobar"><span><b>{t.demo}</b>{days !== undefined && <> · {t.daysLeft(days)}</>}</span>
-    <span className="langs">{([['en', 'English'], ['nl', 'Nederlands'], ['fr', 'Français']] as const).map(([l, name]) =>
+    <span className="langs">{([['en', 'English'], ['nl', 'Nederlands'], ['fr', 'Français'], ['de', 'Deutsch']] as const).map(([l, name]) =>
       <button key={l} lang={l} aria-label={name} aria-pressed={lang === l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</span></div>;
 }
 
@@ -51,7 +52,15 @@ export function Sheet({ onClose, label, children }: { onClose: () => void; label
   return <dialog ref={ref} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }}><div className="sheet">{children}</div></dialog>;
 }
 
-export const Play = () => <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden><circle cx="27" cy="27" r="26" fill="#fff" fillOpacity=".92" /><path d="M22 17l16 10-16 10z" fill="#7A5C14" /></svg>;
+export const Play = () => <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden><circle cx="27" cy="27" r="27" fill="#F2C94C" /><path d="M22 17l16 10-16 10z" fill="#1D1703" /></svg>;
+
+const ICONS = {
+  photo: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01', video: 'M4 6h16v13H4zM4 10h16M8 6l2 4M13 6l2 4', people: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM3 20c0-4 2.500-6 6-6s6 2 6 6M16 4.500a3.500 3.500 0 0 1 0 6.500M17 14c2.500.500 4 2.500 4 6',
+  save: 'M12 4v11M7 11l5 5 5-5M5 20h14', shield: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', mail: 'M3 6h18v13H3zM3 7l9 7 9-7', key: 'M8 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zM12 12h9v4M17 12v3', disk: 'M4 7c0-4 16-4 16 0v10c0 4-16 4-16 0zM4 7c0 4 16 4 16 0M4 12c0 4 16 4 16 0', add: 'M12 5v14M5 12h14',
+};
+export const Icon = ({ n }: { n: keyof typeof ICONS }) => <svg className="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={ICONS[n]} /></svg>;
+export const Logo = ({ width }: { width: number }) => <img className="logoimg" src={brand.logo} alt={brand.name} width={width} height={Math.round(width / brand.ratio)} />;
+export const Top = ({ title, side }: { title?: string; side?: ReactNode }) => <header className="bar-top"><Logo width={108} />{title && <h1>{title}</h1>}{side}</header>;
 
 // ---- uploads: 10 MB pieces, each tried again if the connection drops ----
 export type Job = { id: number; name: string; done: number; error?: string; ready?: boolean };

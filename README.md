@@ -1,6 +1,6 @@
 # Wedding gallery demo
 
-One wedding, 10 guests, 5 GB, 14 days. White and gold, in English (default), Dutch and French.
+One wedding, 10 guests, 5 GB, 14 days. In the studio's own black and gold look, in English (default), Dutch, French and German.
 
 ## Try it on your computer (no accounts needed)
 
@@ -49,7 +49,7 @@ If you set up the database before this change, run `supabase/update-1.sql` and t
 
 ## Change the look
 
-Colors and fonts are at the top of `app/style.css`. All text is in `lib/text.ts`. Drawings are in `components/Art.tsx`.
+Colors and fonts are at the top of `app/style.css`. The studio name and logo are in `lib/brand.ts` and `public/logo.png`. The welcome photos (`intro-1.jpg`, `intro-2.jpg`) and the card photo (`card.jpg`) are in `public`. All text is in `lib/text.ts`.
 
 ## What the demo does not protect
 

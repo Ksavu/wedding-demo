@@ -45,10 +45,10 @@ export async function makeCopies(original: Buffer) {
 // Small copies: the email goes in the top corner.
 export async function withCorner(thumb: Buffer, email: string) {
   const { width: w = 480, height: h = 480 } = await sharp(thumb).metadata();
-  // The gallery crops to a square, so stay inside the middle.
-  const side = Math.min(w, h), x = (w - side) / 2 + side * 0.05;
-  const size = Math.min(side * 0.075, (side * 0.9) / (textPath(email, 0, 0, 1).width || 1));
-  const { d } = textPath(email, x, (h - side) / 2 + side * 0.05 + size, size);
+  // The gallery crops to 4:5, so stay inside that part.
+  const side = Math.min(w, h * 0.8), tall = Math.min(h, w / 0.8), x = (w - side) / 2 + side * 0.06;
+  const size = Math.min(side * 0.075, (side * 0.86) / (textPath(email, 0, 0, 1).width || 1));
+  const { d } = textPath(email, x, (h - tall) / 2 + side * 0.06 + size, size);
   return sharp(thumb).composite([{ input: svg(w, h, `<path d="${d}" fill="#fff" fill-opacity=".9" stroke="#000" stroke-opacity=".4" stroke-width="${size / 16}" paint-order="stroke"/>`) }]).webp({ quality: 70 }).toBuffer();
 }
 

@@ -11,8 +11,9 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1197.0",
     "@aws-sdk/s3-request-presigner": "^3.1197.0",
-    "@fontsource/figtree": "^5.3.1",
-    "@fontsource/marcellus": "^5.3.1",
+    "@fontsource/bodoni-moda": "^6.0.0",
+    "@fontsource/raleway": "^6.0.0",
+    "@fontsource/source-code-pro": "^6.0.0",
     "@supabase/supabase-js": "^2.121.0",
     "next": "^16.5.3",
     "opentype.js": "^2.0.2",

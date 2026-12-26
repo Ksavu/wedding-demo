@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import type { AppState } from '@/lib/server';
-import { ACCEPT, api, codeOf, Copy, DemoBar, errText, Jobs, Message, Sheet, useLive, useText, useUploads } from './ui';
+import { ACCEPT, api, codeOf, Copy, DemoBar, errText, Icon, Jobs, Logo, Message, Sheet, useLive, useText, useUploads } from './ui';
 import { locales } from '@/lib/text';
 import { Media, ReportHelp, Tile } from './Gallery';
 
@@ -23,8 +23,8 @@ function Login({ onIn }: { onIn: () => void }) {
   const { t } = useText();
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  return <><DemoBar /><form className="form" onSubmit={async (e) => { e.preventDefault(); try { await api('team', { type: 'login', password }); onIn(); } catch (x) { setError(codeOf(x)); } }}>
-    <h1>{t.teamLogin}</h1><label>{t.password}<input className="field" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+  return <><DemoBar /><form className="form card" onSubmit={async (e) => { e.preventDefault(); try { await api('team', { type: 'login', password }); onIn(); } catch (x) { setError(codeOf(x)); } }}>
+    <Logo width={200} /><h1>{t.teamLogin}</h1><label>{t.password}<input className="field" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
     <p className="bad line" role="alert">{error && errText(t, error)}</p><button className="main">{t.signIn}</button></form></>;
 }
 
@@ -33,8 +33,8 @@ function NewWedding({ onMade }: { onMade: () => void }) {
   const [name, setName] = useState('');
   const [date, setDate] = useState('');
   const [error, setError] = useState('');
-  return <><DemoBar /><form className="form" noValidate onSubmit={async (e) => { e.preventDefault(); try { await api('team', { type: 'create', name, date }); onMade(); } catch (x) { setError(codeOf(x)); } }}>
-    <h1>{t.newWedding}</h1><label>{t.names}<input className="field" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ana & Luka" /></label>
+  return <><DemoBar /><form className="form card" noValidate onSubmit={async (e) => { e.preventDefault(); try { await api('team', { type: 'create', name, date }); onMade(); } catch (x) { setError(codeOf(x)); } }}>
+    <Logo width={200} /><h1>{t.newWedding}</h1><label>{t.names}<input className="field" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ana & Luka" /></label>
     <label>{t.date}<input className="field" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
     <p className="bad line" role="alert">{error && errText(t, error)}</p><button className="main">{t.create}</button></form></>;
 }
@@ -65,12 +65,13 @@ function Dashboard({ slug, onOut }: { slug: string; onOut: () => void }) {
   const word = (p: string | null) => (p === 'us' && s.levels.length === 3 ? t.us : p === 'open' && m.socialAllowed ? t.open : t.private);
 
   return <div className="team"><DemoBar days={s.daysLeft} />
-    <header><span className="logo">{t.studio}</span><button className="second small" onClick={async () => { await api('team', { type: 'logout' }); onOut(); }}>{t.signOut}</button></header>
+    <header><Logo width={150} /><h1>{t.admin}</h1><button className="second small" onClick={async () => { await api('team', { type: 'logout' }); onOut(); }}>{t.signOut}</button></header>
     <main>
-      <div className="top"><div className="who">{qr && <img src={qr} alt="QR" width={148} height={148} />}
-        <div><h1>{s.name}</h1><p className="soft">{new Date(`${s.date}T12:00:00`).toLocaleDateString(locales[lang], { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+      <div className="top card"><div className="who">{qr && <img src={qr} alt="QR" width={148} height={148} />}
+        <div><span className={`chip ${s.stopped ? 'bad' : 'good'}`}>{s.stopped ? t.stoppedChip : t.active}</span><h2 className="names">{s.name}</h2><p className="soft">{new Date(`${s.date}T12:00:00`).toLocaleDateString(locales[lang], { day: 'numeric', month: 'long', year: 'numeric' })}</p>
           <p className="pin">PIN <b>{m.pin}</b></p><p className="soft">{t.code}: <b>{m.coupleCode}</b></p></div></div>
         <button className={`stop ${s.stopped ? 'on' : ''}`} onClick={() => act({ type: 'stop', on: !s.stopped })}>{s.stopped ? t.allow : t.stop}</button></div>
+      <div className="stats"><div><Icon n="photo" /><b>{s.files.length}</b><span>{t.files}</span></div><div><Icon n="disk" /><b>{gb(m.used)} GB</b><span>{t.used}</span></div><div><Icon n="people" /><b>{m.guests.length} / {m.maxGuests}</b><span>{t.guests}</span></div></div>
       <div className="links"><Copy text={link} label={t.guestLink} /><Copy text={`${link}?couple=1`} label={t.coupleLink} />{qr && <a className="second small" href={qr} download={`QR ${s.name.replace(/[^\p{L}\p{N} ]/gu, '')}.png`}>{t.qrSave}</a>}</div>
       {s.stopped && <p className="warn" role="status">{t.stoppedNow}</p>}
       {error && <p className="warn" role="alert">{errText(t, error)}</p>}
@@ -78,7 +79,7 @@ function Dashboard({ slug, onOut }: { slug: string; onOut: () => void }) {
         <section><h2>{t.upload}</h2>
           <input ref={pick} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { if (e.target.files) up.add(e.target.files); e.target.value = ''; }} />
           <button className={`drop ${over ? 'over' : ''}`} onClick={() => pick.current?.click()} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); up.add(e.dataTransfer.files); }}>
-            <svg width="40" height="40" fill="none" stroke="#7A5C14" strokeWidth="3" aria-hidden><path d="M20 28V7M11 15l9-9 9 9M6 26v8h28v-8" /></svg><b>{t.drop}</b><span className="soft">{t.dropNote}</span></button>
+            <svg width="40" height="40" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden><path d="M20 28V7M11 15l9-9 9 9M6 26v8h28v-8" /></svg><b>{t.drop}</b><span className="soft">{t.dropNote}</span></button>
           <Jobs jobs={up.jobs} />
           <div className="ticks"><label className="tick"><input type="checkbox" checked={m.socialAllowed} onChange={(e) => act({ type: 'social', on: e.target.checked })} /><span>{t.social}</span></label>
             <label className="tick"><input type="checkbox" checked={m.hidden} onChange={(e) => act({ type: 'hideGallery', on: e.target.checked })} /><span>{t.hideAll}</span></label></div>
@@ -97,7 +98,7 @@ function Dashboard({ slug, onOut }: { slug: string; onOut: () => void }) {
       <section><h2>{t.files} ({s.files.length})</h2>{s.files.length === 0 && <p className="soft">{t.nothing}</p>}
         <div className="grid wide">{s.files.map((x) => <Tile key={x.id} f={x} slug={slug} team onClick={() => { setCur(x.id); setDel(false); }} tag={x.hidden ? t.hiddenTag : x.owner === 'guest' ? (s.levels.length === 3 ? `${t.fromGuest} · ${t[x.level]}` : t.fromGuest) : t[x.level]} tone={x.hidden ? 'bad' : x.owner === 'studio' && x.open ? 'good' : 'soft'} />)}</div></section>
       <div className="cols foot"><section><h2>{t.limits}</h2><Meter label={t.used} value={m.used} max={m.maxTotal} text={`${gb(m.used)} / ${gb(m.maxTotal)} GB`} /><Meter label={t.guestsUsed} value={m.guests.length} max={m.maxGuests} text={`${m.guests.length} / ${m.maxGuests}`} /></section>
-        <section><h2>{t.full}</h2><ul className="locked">{t.fullList.map((x) => <li key={x}><svg width="18" height="20" fill="none" stroke="#7A5C14" strokeWidth="2" aria-hidden><rect x="2" y="9" width="14" height="10" rx="2" /><path d="M5 9V6a4 4 0 0 1 8 0v3" /></svg>{x}</li>)}</ul></section></div>
+        <section><h2>{t.full}</h2><ul className="locked">{t.fullList.map((x) => <li key={x}><svg width="18" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="2" y="9" width="14" height="10" rx="2" /><path d="M5 9V6a4 4 0 0 1 8 0v3" /></svg>{x}</li>)}</ul></section></div>
     </main>
     {ask && <Sheet onClose={() => setAsk(null)} label={t.freeze}><h2 className="wrap">{t.freezeAsk(ask.who)}</h2><p className="soft">{t.freezeNote}</p><button className="main red" onClick={() => { act({ type: 'freeze', id: ask.id, on: true }); setAsk(null); }}>{t.yesFreeze}</button><button className="second" onClick={() => setAsk(null)}>{t.cancel}</button></Sheet>}
     {f && <Sheet onClose={() => setCur(null)} label={f.name}><Media f={f} slug={slug} team /><h2 className="cut">{f.name}</h2>

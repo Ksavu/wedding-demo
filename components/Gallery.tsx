@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AppState, FileView } from '@/lib/server';
 import { locales } from '@/lib/text';
-import { ACCEPT, api, BackButton, codeOf, Copy, DemoBar, errText, Jobs, Message, Play, Sheet, src, useLive, useText, useUploads } from './ui';
-import { Arch, Dance, Flowers } from './Art';
+import { ACCEPT, api, BackButton, codeOf, Copy, DemoBar, errText, Icon, Jobs, Logo, Message, Play, Sheet, src, Top, useLive, useText, useUploads } from './ui';
+import { brand } from '@/lib/brand';
+import { Intro, Lights } from './Art';
 
 export function Gallery({ slug, couple, name }: { slug: string; couple: boolean; name: string }) {
   const { t } = useText();
@@ -36,22 +37,33 @@ function Entry({ slug, couple, name, onIn }: { slug: string; couple: boolean; na
   };
   if (error === 'frozen') return <><DemoBar /><Message title={t.frozenTitle} text={t.frozenText} /></>;
   if (error === 'closed') return <><DemoBar /><Message title={t.closedTitle} text={t.closedText} /></>;
-  return <div className="phone"><DemoBar /><div className="hero"><Arch /></div>
-    <form className="pad stack grow" onSubmit={go} noValidate>
-      <div><h1>{name}</h1><p className="soft">{couple ? t.coupleIn : t.welcome}</p></div>
-      <label>{couple ? t.coupleCode : t.pin}<input className="field code" inputMode="numeric" autoComplete="off" maxLength={couple ? 8 : 4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} /></label>
-      {!couple && <><label>{t.email}<input className="field" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label className="tick"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>{t.rules}</span></label></>}
-      <p className="bad line" role="alert">{error && errText(t, error)}</p>
-      <button className="main bottom" disabled={busy}>{t.openGallery}</button>
+  return <div className="phone"><DemoBar /><div className={`hero ${brand.intro.length ? 'pics' : ''}`}><Intro /></div>
+    <form className="entry grow" onSubmit={go} noValidate>
+      <div className="welcome"><Logo width={190} /><p className="eyebrow">{t.presents(brand.name)}</p><h1>{name}</h1><p className="soft">{couple ? t.coupleIn : t.heroNote}</p></div>
+      <div className="card stack">
+        <label>{couple ? t.coupleCode : t.pin}<span className="with"><Icon n="key" /><input className="field code" inputMode="numeric" autoComplete="off" maxLength={couple ? 8 : 4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} /></span></label>
+        {!couple && <><label>{t.email}<span className="with"><Icon n="mail" /><input className="field" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></span></label>
+          <label className="tick"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>{t.rules}</span></label></>}
+        {error && <p className="bad" role="alert">{errText(t, error)}</p>}
+        <button className="main" disabled={busy}>{t.openGallery}</button>
+      </div>
     </form></div>;
 }
 
 function Tile({ f, slug, tag, tone, onClick, team }: { f: FileView; slug: string; tag: string; tone: string; onClick: () => void; team?: boolean }) {
   const { t } = useText();
-  return <button className={`tile ${f.hidden ? 'dim' : ''}`} onClick={onClick} aria-label={`${f.kind === 'video' ? t.video : ''} ${f.name}, ${tag}`}>
-    {f.kind === 'photo' ? <img src={src(slug, f.id, 'thumb', team)} alt="" loading="lazy" draggable={false} /> : <span className="vid"><Play /></span>}
-    <span className={tone}>{tag}</span></button>;
+  return <div className={`tile ${f.hidden ? 'dim' : ''}`}><button onClick={onClick} aria-label={`${f.kind === 'video' ? `${t.video} ` : ''}${f.name}${tag ? `, ${tag}` : ''}`}>
+    {f.kind === 'photo' ? <img src={src(slug, f.id, 'thumb', team)} alt="" loading="lazy" draggable={false} /> : <span className="vid"><Play /></span>}</button>
+    {tag && <div className="cap"><div className="cut"><span className="nm">{f.name.replace(/\.[^.]*$/, '')}</span><span className={tone}>{tag}</span></div>
+      {f.canSave && !team && <a href={src(slug, f.id, 'save')} download aria-label={`${t.download} ${f.name}`}><Icon n="save" /></a>}</div>}</div>;
+}
+
+// The big card with the names, over an Open photo when there is one.
+function Suite({ s }: { s: AppState }) {
+  const { t, lang } = useText();
+  const pic = s.files.find((f) => f.owner === 'studio' && f.kind === 'photo' && !f.hidden && (s.role === 'couple' || f.open));
+  return <div className="suite">{pic ? <img src={src(s.slug, pic.id, 'thumb')} alt="" /> : brand.card ? <img src={brand.card} alt="" /> : <Lights />}<div><p className="eyebrow">{t.privateGallery}</p><h1>{s.name}</h1>
+    <p className="soft">{new Date(`${s.date}T12:00:00`).toLocaleDateString(locales[lang], { day: 'numeric', month: 'long', year: 'numeric' })}</p></div></div>;
 }
 export { Tile };
 
@@ -75,14 +87,14 @@ export function ReportHelp({ f, link, names, studio }: { f: FileView; link: stri
 function GuestApp({ s, refresh }: { s: AppState; refresh: () => void }) {
   const { t } = useText();
   const [view, setView] = useState<'home' | 'gallery' | 'upload'>('home');
-  const [tab, setTab] = useState<'all' | 'studio' | 'guests'>('all');
+  const [tab, setTab] = useState<'all' | 'videosN' | 'studio' | 'guests'>('all');
   const [cur, setCur] = useState<string | null>(null);
   const up = useUploads({ slug: s.slug }, refresh);
   const [asking, setAsking] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [removed, setRemoved] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
-  const shown = s.files.filter((f) => tab === 'all' || f.owner === (tab === 'studio' ? 'studio' : 'guest'));
+  const shown = s.files.filter((f) => tab === 'all' || (tab === 'videosN' ? f.kind === 'video' : f.owner === (tab === 'studio' ? 'studio' : 'guest')));
   const at = shown.findIndex((f) => f.id === cur);
   useEffect(() => { scrollTo(0, 0); }, [view, cur]);
   const removeMe = async (id: string) => {
@@ -100,25 +112,30 @@ function GuestApp({ s, refresh }: { s: AppState; refresh: () => void }) {
       {asking === f.id && <Sheet onClose={() => setAsking(null)} label={t.removeMe}><h2>{t.removeAsk}</h2><p className="soft">{t.removeNote}</p><button className="main" onClick={() => removeMe(f.id)}>{t.removeYes}</button><button className="second" onClick={() => setAsking(null)}>{t.cancel}</button><p className="bad line" role="alert">{error && errText(t, error)}</p></Sheet>}
     </main>;
   }
-  if (view === 'gallery') return <main className="pad grow"><BackButton onClick={() => setView('home')} label={t.back} /><h1>{t.gallery}</h1>
-    <div className="tabs">{(['all', 'studio', 'guests'] as const).map((k) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{t[k]}</button>)}</div>
+  if (view === 'gallery') return <><Top title={t.gallery} side={<span className="mono">{s.files.length}</span>} /><main className="pad grow"><BackButton onClick={() => setView('home')} label={t.back} />
+    <div className="tabs">{(['all', 'videosN', 'studio', 'guests'] as const).map((k) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{t[k]}</button>)}</div>
     {s.stopped && <p className="warn">{t.paused}</p>}
     {removed && <p className="note" role="status">{t.removeDone}</p>}
     {s.soon && tab !== 'guests' && <p className="note">{t.soon}</p>}
     {shown.length === 0 && !(s.soon && tab !== 'guests') && <p className="soft empty">{t.nothing}</p>}
-    <div className="grid">{shown.map((f) => <Tile key={f.id} f={f} slug={s.slug} onClick={() => { setRemoved(false); setCur(f.id); }} tag={f.open ? t.okShare : t.private} tone={f.open ? 'good' : 'soft'} />)}</div></main>;
+    <div className="grid">{shown.map((f) => <Tile key={f.id} f={f} slug={s.slug} onClick={() => { setRemoved(false); setCur(f.id); }} tag={f.open ? t.okShare : t.private} tone={f.open ? 'good' : 'soft'} />)}</div></main></>;
   if (view === 'upload') {
     const ready = up.jobs.filter((j) => j.ready).length;
-    return <main className="pad stack grow"><BackButton onClick={() => setView('home')} label={t.back} /><h1>{t.add}</h1>
+    return <><Top title={t.add} /><main className="pad stack grow"><BackButton onClick={() => setView('home')} label={t.back} />
       <input ref={pick} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { if (e.target.files) up.add(e.target.files); e.target.value = ''; }} />
       {up.jobs.length === 0 ? <p className="soft">{t.addIntro}</p> : up.busy ? <p>{t.sending}</p> : ready > 0 && <div role="status"><h2>{t.thanks}</h2><p className="soft">{t.added(ready)}</p></div>}
       <Jobs jobs={up.jobs} />
       <div className="stack bottom">{!up.busy && ready > 0 && <button className="main" onClick={() => { up.clear(); setView('gallery'); }}>{t.seeGallery}</button>}
-        <button className={up.jobs.length ? 'second' : 'main'} onClick={() => pick.current?.click()}>{up.jobs.length ? t.addMore : t.choose}</button></div></main>;
+        <button className={up.jobs.length ? 'second' : 'main'} onClick={() => pick.current?.click()}>{up.jobs.length ? t.addMore : t.choose}</button></div></main></>;
   }
-  return <main className="pad stack grow"><div><h1>{s.name}</h1><p className="soft">{t.whatToDo}</p></div>
-    <button className="big dark" onClick={() => setView('gallery')}><Dance /><span>{t.view}</span></button>
-    <button className="big light" onClick={() => setView('upload')}><Flowers /><span>{t.add}</span></button></main>;
+  const open = (k: typeof tab) => { setTab(k); setView('gallery'); };
+  const film = s.files.find((f) => f.owner === 'studio' && f.kind === 'video');
+  const stats = [['photo', t.photos, 'all', s.files.filter((f) => f.kind === 'photo').length], ['video', t.videosN, 'videosN', s.files.filter((f) => f.kind === 'video').length], ['people', t.guests, 'guests', s.files.filter((f) => f.owner === 'guest').length]] as const;
+  return <><Top /><main className="pad stack grow"><Suite s={s} />
+    <div className="stats">{stats.map(([icon, label, k, n]) => <button key={k} onClick={() => open(k)}><Icon n={icon} /><b>{n}</b><span>{label}</span></button>)}</div>
+    {s.soon && <p className="note">{t.soon}</p>}
+    {film && <button className="film" onClick={() => { setTab('all'); setView('gallery'); setCur(film.id); }}><Play /><span className="cut"><b>{t.film}</b><span className="soft">{film.name.replace(/\.[^.]*$/, '')}</span></span><span className="goldtext">{t.watch}</span></button>}
+    <div className="stack bottom"><button className="main big" onClick={() => open('all')}>{t.view}</button><button className="second big" onClick={() => setView('upload')}><Icon n="add" />{t.add}</button></div></main></>;
 }
 
 type P = 'us' | 'private' | 'open';
@@ -158,22 +175,23 @@ function Couple({ s, set }: { s: AppState; set: (s: AppState) => void }) {
   const [step, setStep] = useState<'menu' | 'report' | 'sent'>('menu');
   const [link, setLink] = useState('');
   const [error, setError] = useState('');
-  if (!s.couple!.photos) return <main className="pad stack grow"><div><h1>{s.levels.length === 3 ? t.askWho : t.ask}</h1><p className="soft">{s.levels.length === 3 ? t.askNew : t.askNote}</p></div><Choice s={s} set={set} first /></main>;
+  if (!s.couple!.photos) return <><Top /><main className="pad stack grow"><div><h1>{s.levels.length === 3 ? t.askWho : t.ask}</h1><p className="soft">{s.levels.length === 3 ? t.askNew : t.askNote}</p></div><Choice s={s} set={set} first /></main></>;
   const f = s.files.find((x) => x.id === cur);
   const act = async (body: object) => { try { set(await api<AppState>('act', { slug: s.slug, ...body })); setError(''); return true; } catch (e) { setError(codeOf(e)); return false; } };
   const show = (id: string | null) => { setCur(id); setStep('menu'); setLink(''); setError(''); };
   const tag = (x: FileView) => (x.hidden ? t.hiddenTag : x.owner === 'guest' ? (s.levels.length === 3 ? `${t.fromGuest} · ${t[x.level]}` : t.fromGuest) : t[x.level]);
   const gone = s.couple!.requests.map((r) => ({ ...r, f: s.files.find((x) => x.id === r.fileId) }));
-  return <><main className="pad grow withnav"><h1>{view === 'gallery' ? s.name : t[view]}</h1>
+  return <><Top title={view === 'gallery' ? undefined : t[view]} /><main className="pad grow withnav">{view === 'gallery' && <Suite s={s} />}
     {s.stopped && view !== 'privacy' && <p className="warn">{t.paused}</p>}
     {view !== 'privacy' && s.files.length === 0 && <p className="soft empty">{t.nothing}</p>}
     {view === 'gallery' && gone.map((r) => r.f && <div className="report" key={r.id}><div className="reprow"><Tile f={{ ...r.f, hidden: false }} slug={s.slug} tag="" tone="" onClick={() => show(r.fileId)} /><div className="stack"><b>{t.reqTitle}</b><p className="wrap">{r.who}</p></div></div>
       <div className="links"><button className="second small" onClick={() => act({ type: 'reportDone', id: r.id })}>{t.keepHidden}</button><button className="second small" onClick={() => act({ type: 'reportDone', id: r.id, show: true })}>{t.showAgain}</button></div></div>)}
     {view === 'gallery' && s.files.length > 0 && <><p className="soft">{t.tapPhoto}</p><div className="grid">{s.files.map((x) => <Tile key={x.id} f={x} slug={s.slug} onClick={() => show(x.id)} tag={tag(x)} tone={x.hidden ? 'bad' : x.owner === 'studio' && x.open ? 'good' : 'soft'} />)}</div></>}
-    {view === 'download' && s.files.length > 0 && <><p className="soft">{t.filesNote}</p><ul className="list">{s.files.map((x) => <li key={x.id}><div className="cut"><b>{x.name}</b><br /><span className="soft">{x.kind === 'video' ? t.video + ' · ' : ''}{(x.size / 1048576).toFixed(1)} MB</span></div>{x.canSave && <a className="second small" href={src(s.slug, x.id, 'save')} download>{t.download}</a>}</li>)}</ul></>}
+    {view === 'download' && s.files.length > 0 && <><p className="soft">{t.filesNote}</p><ul className="dl">{s.files.map((x) => <li key={x.id} className="card"><div className="row"><b className="cut">{x.name}</b><span className={`chip ${x.canSave ? 'good' : 'bad'}`}>{x.canSave ? t.ready : t.stoppedChip}</span></div>
+      <div className="row mid"><span className="mono">{x.kind === 'video' ? `${t.video} · ` : ''}{Math.max(0.1, x.size / 1048576).toFixed(1)} MB</span>{x.canSave && <a className="main small" href={src(s.slug, x.id, 'save')} download><Icon n="save" />{t.download}</a>}</div></li>)}</ul></>}
     {view === 'privacy' && <div className="stack"><Choice key={`${s.couple!.photos}${s.couple!.videos}${s.couple!.guests}${s.couple!.socialAllowed}`} s={s} set={set} first={false} /><label className="tick topline"><input type="checkbox" checked={s.couple!.promo} onChange={(e) => act({ type: 'promo', on: e.target.checked })} /><span>{t.promo}</span></label></div>}
   </main>
-  <nav className="nav" aria-label={t.gallery}>{(['gallery', 'download', 'privacy'] as const).map((k) => <button key={k} aria-current={view === k ? 'page' : undefined} onClick={() => { setView(k); scrollTo(0, 0); }}>{t[k]}</button>)}</nav>
+  <nav className="nav" aria-label={t.gallery}>{(['gallery', 'download', 'privacy'] as const).map((k) => <button key={k} aria-current={view === k ? 'page' : undefined} onClick={() => { setView(k); scrollTo(0, 0); }}><Icon n={k === 'gallery' ? 'photo' : k === 'download' ? 'save' : 'shield'} />{t[k]}</button>)}</nav>
   {f && <Sheet onClose={() => show(null)} label={f.name}>
     {step === 'menu' && <><Media f={f} slug={s.slug} /><h2 className="cut">{f.name}</h2>
       {!f.hidden && s.levels.length === 3 ? <Levels s={s} free={f.owner === 'guest'} label={t.whoOne} value={f.level} pick={(value) => act({ type: 'filePrivacy', id: f.id, value })} />
